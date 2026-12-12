@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>مستر روفیکس</title>
+<style>
+:root{--bg:#fff;--fg:#0b1220;--muted:#6b7280;--card:#fff;--line:#e5e7eb;--accent:#1b3fa0;--accent-fg:#fff;--danger:#b42318}
+[data-theme=dark]{--bg:#000;--fg:#fff;--muted:#9ca3af;--card:#0a0a0a;--line:#262626;--accent:#5b7cff;--accent-fg:#000;--danger:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Tahoma,Arial,sans-serif;font-size:15px;padding-bottom:76px;-webkit-tap-highlight-color:transparent}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header img{height:42px}
+header h1{font-size:18px;margin:0;flex:1}
+main{padding:12px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h3{margin:0 0 8px;font-size:16px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font-size:16px;font-family:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px}
+.roomrow{margin-bottom:10px;border-bottom:1px dashed var(--line);padding-bottom:10px}
+button{background:var(--accent);color:var(--accent-fg);border:0;border-radius:12px;padding:12px;font-size:15px;width:100%;margin-top:8px;font-family:inherit}
+button.sec{background:none;color:var(--accent);border:1px solid var(--accent)}
+button.small{width:auto;margin:0;padding:6px 10px;font-size:13px}
+button.del{background:none;color:var(--danger);border:1px solid var(--danger)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--muted);border-radius:0;margin:0;padding:10px 2px;font-size:12px}
+nav button.on{color:var(--accent);font-weight:bold}
+.tab{display:none}
+.tab.on{display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+td.n,th.n{text-align:left;direction:ltr}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi div{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;color:var(--muted)}
+.kpi b{display:block;font-size:16px;color:var(--fg);margin-top:4px}
+.err{color:var(--danger);font-size:13px;min-height:18px;margin:6px 0}
+.muted{color:var(--muted);font-size:13px}
+details{margin-top:8px}
+details summary{cursor:pointer;padding:6px 0;font-weight:bold}
+#toast{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--accent-fg);padding:10px 16px;border-radius:12px;display:none;z-index:9}
+#invoice{background:#fff;color:#000;border:1px solid #ddd}
+#invoice table td,#invoice table th{border-bottom:1px solid #ddd}
+#invoice .muted{color:#555}
+@media print{
+  body *{visibility:hidden}
+  #invoice,#invoice *{visibility:visible}
+  #invoice{position:absolute;top:0;left:0;right:0;border:0}
+  header,nav,.noprint{display:none!important}
+  body{padding:0;background:#fff}
+}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="مستر روفیکس">
+  <h1>مستر روفیکس</h1>
+  <button class="small sec" id="themeBtn" style="margin:0">🌙</button>
+</header>
+
+<main>
+
+<!-- ============ تب محاسبه ============ -->
+<section class="tab on" id="t-calc">
+  <div class="card">
+    <h3>بخش‌های پروژه (متراژ)</h3>
+    <div id="rooms"></div>
+    <button class="sec" id="addRoom">+ افزودن بخش</button>
+  </div>
+
+  <div class="card">
+    <h3>مشخصات اجرایی</h3>
+    <div class="row">
+      <div><label>عرض توری روفیکس</label>
+        <select id="tori"><option value="70">۷۰ سانتی‌متر</option><option value="80">۸۰ سانتی‌متر</option></select></div>
+      <div><label>ارتفاع آویز سقف (سانتی‌متر)</label><input id="drop" inputmode="decimal" value="10"></div>
+    </div>
+    <div class="row">
+      <div><label>طول استاندارد هر برگ/بسته (متر)</label><input id="sheetLen" inputmode="decimal" value="2.5"></div>
+      <div><label>همپوشانی (سانتی‌متر)</label><input id="overlap" inputmode="decimal" value="10"></div>
+    </div>
+    <div class="row">
+      <div><label>درصد پرت (٪)</label><input id="waste" inputmode="decimal" value="7"></div>
+      <div><label>فاصله آکس F (سانتی‌متر)</label><input id="fSp" inputmode="decimal" value="70"></div>
+    </div>
+    <details>
+      <summary>تنظیمات فنی (قابل ویرایش)</summary>
+      <p class="muted">مقادیر پیش‌فرض نمونه‌اند. قبل از مصرف، با دفترچه فنی و جدول مصرف رسمی روفیکس تطبیق دهید.</p>
+      <div class="row">
+        <div><label>فاصله آویز U روی F (سانتی‌متر)</label><input id="uSp" inputmode="decimal" value="100"></div>
+        <div><label>اضافه طول برش U (سانتی‌متر)</label><input id="allow" inputmode="decimal" value="5"></div>
+      </div>
+      <div class="row">
+        <div><label>پیچ توری به F به ازای هر متر مربع</label><input id="screwM2" inputmode="decimal" value="20"></div>
+        <div><label>فاصله انکر نبشی L20 (سانتی‌متر)</label><input id="anchorSp" inputmode="decimal" value="60"></div>
+      </div>
+    </details>
+    <p class="err" id="err"></p>
+    <button id="calcBtn">محاسبه مصالح</button>
+  </div>
+
+  <div class="card" id="matOut"><p class="muted">ابتدا بخش‌ها را وارد و محاسبه کنید.</p></div>
+</section>
+
+<!-- ============ تب قیمت ============ -->
+<section class="tab" id="t-price">
+  <div class="card">
+    <h3>قیمت مصالح (تومان، به ازای هر واحد)</h3>
+    <div class="row">
+      <div><label>توری (برگ)</label><input id="p_tori" inputmode="decimal" value="0"></div>
+      <div><label>پروفیل F (شاخه)</label><input id="p_f" inputmode="decimal" value="0"></div>
+      <div><label>پروفیل U (شاخه)</label><input id="p_u" inputmode="decimal" value="0"></div>
+      <div><label>نبشی L20 (شاخه)</label><input id="p_l" inputmode="decimal" value="0"></div>
+      <div><label>پیچ (عدد)</label><input id="p_screw" inputmode="decimal" value="0"></div>
+      <div><label>انکر / رول‌پلاک (عدد)</label><input id="p_anchor" inputmode="decimal" value="0"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>اجرت، اقلام ویژه و سود</h3>
+    <div class="row">
+      <div><label>اجرت نصب به ازای هر متر مربع</label><input id="l_rate" inputmode="decimal" value="0"></div>
+      <div><label>درصد سود پیمانکار (٪)</label><input id="profit" inputmode="decimal" value="0"></div>
+    </div>
+    <div class="row">
+      <div><label>تعداد باکس</label><input id="x_box" inputmode="decimal" value="0"></div>
+      <div><label>اجرت هر باکس</label><input id="l_box" inputmode="decimal" value="0"></div>
+    </div>
+    <div class="row">
+      <div><label>متر نورمخفی</label><input id="x_light" inputmode="decimal" value="0"></div>
+      <div><label>اجرت هر متر نورمخفی</label><input id="l_light" inputmode="decimal" value="0"></div>
+    </div>
+    <div class="row">
+      <div><label>تخفیف (٪)</label><input id="disc" inputmode="decimal" value="0"></div>
+      <div></div>
+    </div>
+  </div>
+  <div id="priceOut"></div>
+</section>
+
+<!-- ============ تب فاکتور ============ -->
+<section class="tab" id="t-inv">
+  <div class="card noprint">
+    <div class="row">
+      <div><label>نوع فاکتور</label>
+        <select id="invType">
+          <option value="full">فاکتور کامل (مصالح + اجرت)</option>
+          <option value="labor">فقط اجرت نصب</option>
+          <option value="order">لیست سفارش خرید مصالح</option>
+        </select></div>
+      <div><label>شماره فاکتور</label><input id="invNo"></div>
+    </div>
+    <div class="row">
+      <div><label>نام کارفرما</label><input id="client"></div>
+      <div><label>نام پروژه</label><input id="pname"></div>
+    </div>
+    <div class="row">
+      <div><label>تاریخ فاکتور</label><input id="invDate"></div>
+      <div></div>
+    </div>
+    <button id="invPrint">چاپ / ذخیره PDF</button>
+    <button class="sec" id="saveProj">ذخیره در پروژه‌ها</button>
+  </div>
+  <div class="card" id="invoice"></div>
+</section>
+
+<!-- ============ تب پروژه‌ها ============ -->
+<section class="tab" id="t-proj">
+  <div class="card">
+    <h3>پروژه‌های ذخیره‌شده</h3>
+    <div id="projList"></div>
+  </div>
+  <div class="card">
+    <h3>پشتیبان‌گیری</h3>
+    <button class="sec" id="exportBtn">ساخت متن پشتیبان</button>
+    <textarea id="backup" rows="5" style="margin-top:8px"></textarea>
+    <button class="sec" id="importBtn">بازیابی از متن پشتیبان</button>
+    <p class="muted">متن پشتیبان را کپی کنید و در جای امن نگه دارید تا در گوشی دیگر بازیابی شود.</p>
+  </div>
+</section>
+
+</main>
+
+<nav>
+  <button data-t="calc" class="on">محاسبه</button>
+  <button data-t="price">قیمت</button>
+  <button data-t="inv">فاکتور</button>
+  <button data-t="proj">پروژه‌ها</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+/* ---------- ابزارها ---------- */
+const $ = id => document.getElementById(id);
+const K = {draft:'mr_draft', projects:'mr_projects', theme:'mr_theme'};
+const fa = (v,d=0) => (Number(v)||0).toLocaleString('fa-IR',{maximumFractionDigits:d});
+const money = v => fa(Math.round(v)) + ' تومان';
+const toEn = s => String(s ?? '')
+  .replace(/[۰-۹]/g, c => c.charCodeAt(0) - 1776)
+  .replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632)
+  .replace(/٫/g, '.').replace(/[،,]/g, '');
+const N = v => { const x = parseFloat(toEn(v)); return isFinite(x) ? x : 0; };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } };
+const saveLS = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',1800); }
+
+const ITEMS = [
+  {key:'tori',    name:'توری گالوانیزه روفیکس',              unit:'برگ'},
+  {key:'f',       name:'پروفیل F سقف کاذب (۴ متری)',         unit:'شاخه'},
+  {key:'u',       name:'پروفیل آویز U (۴ متری)',              unit:'شاخه'},
+  {key:'l',       name:'پروفیل نبشی L20 (۴ متری)',           unit:'شاخه'},
+  {key:'screw',   name:'پیچ اتصال (U به F و توری به F)',      unit:'عدد'},
+  {key:'anchors', name:'انکر / رول‌پلاک (سقف و دیوار)',      unit:'عدد'},
+];
+
+/* ---------- ورودی‌ها و بخش‌ها ---------- */
+function addRoom(name='', L='', W=''){
+  const d = document.createElement('div');
+  d.className = 'roomrow';
+  d.innerHTML = `<div class="row3">
+      <input class="rn" placeholder="نام بخش">
+      <input class="rl" inputmode="decimal" placeholder="طول (متر)">
+      <input class="rw" inputmode="decimal" placeholder="عرض (متر)">
+    </div>`;
+  d.querySelector('.rn').value = name;
+  d.querySelector('.rl').value = L;
+  d.querySelector('.rw').value = W;
+  const del = document.createElement('button');
+  del.className = 'small del'; del.textContent = 'حذف بخش'; del.style.marginTop = '6px';
+  del.onclick = () => { d.remove(); scheduleSave(); };
+  d.appendChild(del);
+  $('rooms').appendChild(d);
+}
+function readRooms(){
+  return [...document.querySelectorAll('.roomrow')].map(r => ({
+    name: r.querySelector('.rn').value,
+    L: N(r.querySelector('.rl').value),
+    W: N(r.querySelector('.rw').value),
+  })).filter(r => r.name || r.L || r.W);
+}
+function setRooms(arr){
+  $('rooms').innerHTML = '';
+  if (arr && arr.length) arr.forEach(r => addRoom(r.name, r.L, r.W));
+  else addRoom();
+}
+function tech(){
+  return {
+    tori: N($('tori').value)/100,
+    drop: N($('drop').value)/100,
+    sheetLen: N($('sheetLen').value),
+    overlap: N($('overlap').value)/100,
+    waste: N($('waste').value)/100,
+    fSp: N($('fSp').value)/100,
+    uSp: N($('uSp').value)/100,
+    allow: N($('allow').value)/100,
+    screwM2: N($('screwM2').value),
+    anchorSp: N($('anchorSp').value)/100,
+  };
+}
+function validate(rooms, T){
+  if (!rooms.length) return 'حداقل یک بخش با طول و عرض وارد کنید.';
+  for (const r of rooms) if (r.L <= 0 || r.W <= 0) return 'طول و عرض هر بخش باید بزرگ‌تر از صفر باشد.';
+  if (T.drop <= 0) return 'ارتفاع آویز باید بزرگ‌تر از صفر باشد.';
+  if (T.drop + T.allow > 4) return 'ارتفاع آویز به‌علاوه اضافه طول نباید از ۴ متر بیشتر باشد.';
+  if (T.sheetLen <= T.overlap) return 'طول برگ باید بیشتر از همپوشانی باشد.';
+  if (T.fSp <= 0 || T.uSp <= 0 || T.anchorSp <= 0) return 'فواصل فنی باید بزرگ‌تر از صفر باشند.';
+  if (T.waste < 0) return 'درصد پرت نمی‌تواند منفی باشد.';
+  return '';
+}
+
+/* ---------- موتور محاسبه مصالح ---------- */
+function compute(rooms, T){
+  const area = rooms.reduce((s,r) => s + r.L*r.W, 0);
+  const perim = rooms.reduce((s,r) => s + 2*(r.L+r.W), 0);
+  let fLen = 0, uPts = 0;
+  rooms.forEach(r => {
+    const runs = Math.ceil(r.W / T.fSp) + 1;          // تعداد F عمود بر طول بخش
+    fLen += runs * r.L;
+    uPts += runs * (Math.ceil(r.L / T.uSp) + 1);       // آویز روی هر F
+  });
+  const uLen = T.drop + T.allow;                       // طول برش هر U (متر)
+  const perBar = Math.floor(4 / uLen);                 // قطعه U از هر شاخه ۴ متری
+  const q = {
+    tori:    Math.ceil(area*(1+T.waste) / (T.tori*(T.sheetLen - T.overlap))),
+    f:       Math.ceil(fLen*(1+T.waste) / 4),
+    u:       Math.ceil(Math.ceil(uPts*(1+T.waste)) / perBar),
+    l:       Math.ceil(perim*(1+T.waste) / 4),
+    screw:   uPts*2 + Math.ceil(area*T.screwM2),
+    anchors: uPts + Math.ceil(perim / T.anchorSp),
+  };
+  return {area, perim, uPts, fLen, perBar, q};
+}
+
+function doCalc(){
+  $('err').textContent = '';
+  const rooms = readRooms(), T = tech();
+  const e = validate(rooms, T);
+  if (e){ $('err').textContent = e; lastCalc = null; $('matOut').innerHTML=''; renderPrice(); return; }
+  const c = compute(rooms, T);
+  lastCalc = {rooms, T, c};
+  renderMaterials();
+  renderPrice();
+  scheduleSave();
+}
+function renderMaterials(){
+  if (!lastCalc) return;
+  const {c} = lastCalc;
+  const rows = ITEMS.map(i => `<tr><td>${i.name}</td><td class="n">${fa(c.q[i.key])}</td><td>${i.unit}</td><td class="n">${fa(c.q[i.key]/c.area,2)}</td></tr>`).join('');
+  $('matOut').innerHTML = `
+    <h3>خروجی مصالح</h3>
+    <div class="kpi" style="margin-bottom:10px">
+      <div>متراژ کل<b>${fa(c.area,2)} متر مربع</b></div>
+      <div>محیط کل<b>${fa(c.perim,2)} متر</b></div>
+      <div>تعداد آویز U<b>${fa(c.uPts)} عدد</b></div>
+      <div>قطعه U در هر شاخه<b>${fa(c.perBar)} عدد</b></div>
+    </div>
+    <table><tr><th>مصالح</th><th class="n">تعداد</th><th>واحد</th><th class="n">به ازای متر</th></tr>${rows}</table>
+    <p class="muted">تعداد با درصد پرت محاسبه شده. پیچ و انکر فقط اقلام اصلی‌اند؛ مصالح جانبی دیگر در این نسخه نیستند.</p>`;
+}
+
+/* ---------- قیمت و اجرت ---------- */
+function readPrices(){
+  return {
+    tori:N($('p_tori').value), f:N($('p_f').value), u:N($('p_u').value),
+    l:N($('p_l').value), screw:N($('p_screw').value), anchors:N($('p_anchor').value),
+    rate:N($('l_rate').value), boxFee:N($('l_box').value), boxCount:N($('x_box').value),
+    lightFee:N($('l_light').value), lightM:N($('x_light').value),
+    profit:N($('profit').value), disc:N($('disc').value),
+  };
+}
+function priceCalc(){
+  if (!lastCalc) return null;
+  const P = readPrices(), {q, area} = lastCalc.c;
+  const mat = ITEMS.reduce((s,i) => s + q[i.key]*P[i.key], 0);
+  const lab = area*P.rate + P.boxCount*P.boxFee + P.lightM*P.lightFee;
+  const base = mat + lab;
+  const profit = base*P.profit/100;
+  const sub = base + profit;
+  const disc = sub*P.disc/100;
+  const fin = sub - disc;
+  return {P, mat, lab, base, profit, disc, fin, area,
+          matM2: mat/area, labM2: lab/area, costM2: base/area, finM2: fin/area};
+}
+function renderPrice(){
+  const r = priceCalc();
+  if (!r){ $('priceOut').innerHTML = '<div class="card muted">ابتدا در تب «محاسبه» مصالح را محاسبه کنید.</div>'; return; }
+  $('priceOut').innerHTML = `
+    <div class="card">
+      <h3>نتیجه قیمت‌گذاری</h3>
+      <div class="kpi">
+        <div>بهای مصالح کل<b>${money(r.mat)}</b></div>
+        <div>مصالح به ازای متر<b>${money(r.matM2)}</b></div>
+        <div>اجرت کل<b>${money(r.lab)}</b></div>
+        <div>اجرت به ازای متر<b>${money(r.labM2)}</b></div>
+        <div>قیمت تمام‌شده متر (مصالح + اجرت)<b>${money(r.costM2)}</b></div>
+        <div>جمع تمام‌شده کل<b>${money(r.base)}</b></div>
+        <div>سود (${fa(r.P.profit,1)}٪)<b>${money(r.profit)}</b></div>
+        <div>تخفیف (${fa(r.P.disc,1)}٪)<b>${money(r.disc)}</b></div>
+      </div>
+      <div class="kpi" style="margin-top:8px">
+        <div style="border-color:var(--accent)">قیمت پیشنهادی نهایی هر متر<b style="color:var(--accent)">${money(r.finM2)}</b></div>
+        <div style="border-color:var(--accent)">جمع نهایی پروژه<b style="color:var(--accent)">${money(r.fin)}</b></div>
+      </div>
+    </div>`;
+}
+
+/* ---------- فاکتور ---------- */
+function buildInvoice(){
+  if (!$('invDate').value) $('invDate').value = new Date().toLocaleDateString('fa-IR');
+  if (!$('invNo').value) $('invNo').value = 'MR-' + Date.now().toString(36).toUpperCase().slice(-6);
+  const box = $('invoice');
+  if (!lastCalc){ box.innerHTML = '<p class="muted">ابتدا مصالح را محاسبه کنید.</p>'; return; }
+  const type = $('invType').value, r = priceCalc(), {c} = lastCalc;
+  const head = `
+    <div style="display:flex;align-items:center;gap:10px;border-bottom:2px solid #1b3fa0;padding-bottom:8px">
+      <img src="logo.png" style="height:56px">
+      <div style="flex:1"><b style="font-size:18px">مستر روفیکس</b><div class="muted">سقف کاذب آسان رابیتس (بدون جوشکاری)</div></div>
+      <div style="font-size:13px;text-align:left;direction:ltr">${$('invNo').value}</div>
+    </div>
+    <p style="font-size:13px">کارفرما: ${$('client').value || '-'} &nbsp;|&nbsp; پروژه: ${$('pname').value || '-'} &nbsp;|&nbsp; تاریخ: ${$('invDate').value} &nbsp;|&nbsp; متراژ: ${fa(c.area,2)} متر مربع</p>`;
+  let body = '';
+  if (type === 'order'){
+    body = `<table><tr><th>شرح</th><th class="n">تعداد</th><th>واحد</th></tr>
+      ${ITEMS.map(i=>`<tr><td>${i.name}</td><td class="n">${fa(c.q[i.key])}</td><td>${i.unit}</td></tr>`).join('')}</table>`;
+  } else if (type === 'labor'){
+    body = `<table><tr><th>شرح</th><th class="n">مبلغ</th></tr>
+      <tr><td>اجرت نصب (${fa(c.area,2)} متر × ${money(r.P.rate)})</td><td class="n">${money(c.area*r.P.rate)}</td></tr>
+      ${r.P.boxCount ? `<tr><td>باکس (${fa(r.P.boxCount)} عدد)</td><td class="n">${money(r.P.boxCount*r.P.boxFee)}</td></tr>` : ''}
+      ${r.P.lightM ? `<tr><td>نورمخفی (${fa(r.P.lightM,2)} متر)</td><td class="n">${money(r.P.lightM*r.P.lightFee)}</td></tr>` : ''}
+      <tr><td>سود</td><td class="n">${money(r.profit)}</td></tr>
+      <tr><td>تخفیف</td><td class="n">- ${money(r.disc)}</td></tr>
+      <tr><th>جمع کل</th><th class="n">${money(r.lab + r.profit - r.disc)}</th></tr></table>
+      <p class="muted">مصالح توسط کارفرما تأمین می‌شود.</p>`;
+  } else {
+    body = `<table><tr><th>شرح</th><th class="n">تعداد</th><th class="n">فی</th><th class="n">مبلغ</th></tr>
+      ${ITEMS.map(i=>`<tr><td>${i.name}</td><td class="n">${fa(c.q[i.key])} ${i.unit}</td><td class="n">${money(r.P[i.key])}</td><td class="n">${money(c.q[i.key]*r.P[i.key])}</td></tr>`).join('')}
+      <tr><td>اجرت نصب</td><td class="n">${fa(c.area,2)} متر</td><td class="n">${money(r.P.rate)}</td><td class="n">${money(c.area*r.P.rate)}</td></tr>
+      ${r.P.boxCount ? `<tr><td>باکس</td><td class="n">${fa(r.P.boxCount)}</td><td class="n">${money(r.P.boxFee)}</td><td class="n">${money(r.P.boxCount*r.P.boxFee)}</td></tr>` : ''}
+      ${r.P.lightM ? `<tr><td>نورمخفی</td><td class="n">${fa(r.P.lightM,2)} متر</td><td class="n">${money(r.P.lightFee)}</td><td class="n">${money(r.P.lightM*r.P.lightFee)}</td></tr>` : ''}
+      <tr><td colspan="3">جمع تمام‌شده</td><td class="n">${money(r.base)}</td></tr>
+      <tr><td colspan="3">سود</td><td class="n">${money(r.profit)}</td></tr>
+      <tr><td colspan="3">تخفیف</td><td class="n">- ${money(r.disc)}</td></tr>
+      <tr><th colspan="3">مبلغ نهایی</th><th class="n">${money(r.fin)}</th></tr></table>
+      <p class="muted">قیمت پیشنهادی نهایی هر متر مربع: ${money(r.finM2)}</p>`;
+  }
+  box.innerHTML = head + body;
+}
+function printInvoice(){
+  showTab('inv');
+  buildInvoice();
+  if (window.AndroidBridge) AndroidBridge.printPage(); else window.print();
+}
+
+/* ---------- ذخیره‌سازی ---------- */
+const SNAP_IDS = ['tori','drop','sheetLen','overlap','waste','fSp','uSp','allow','screwM2','anchorSp',
+  'p_tori','p_f','p_u','p_l','p_screw','p_anchor','l_rate','l_box','x_box','l_light','x_light','profit','disc',
+  'invType','invNo','client','pname'];
+function snapshot(){
+  const ids = {};
+  SNAP_IDS.forEach(id => ids[id] = $(id).value);
+  const rooms = [...document.querySelectorAll('.roomrow')].map(r => ({
+    name: r.querySelector('.rn').value, L: r.querySelector('.rl').value, W: r.querySelector('.rw').value}));
+  return {ids, rooms};
+}
+function restore(s){
+  if (!s) return;
+  SNAP_IDS.forEach(id => { if (s.ids && s.ids[id] !== undefined) $(id).value = s.ids[id]; });
+  setRooms(s.rooms);
+}
+let saveTmr = null;
+function scheduleSave(){
+  clearTimeout(saveTmr);
+  saveTmr = setTimeout(() => saveLS(K.draft, snapshot()), 300);
+}
+function markStale(){
+  lastCalc = null;
+  $('matOut').innerHTML = '<p class="muted">ورودی‌ها تغییر کرده‌اند؛ دوباره «محاسبه مصالح» را بزنید.</p>';
+  renderPrice();
+}
+
+function renderProjects(){
+  const list = load(K.projects, []);
+  const box = $('projList');
+  box.innerHTML = '';
+  if (!list.length){ box.innerHTML = '<p class="muted">پروژه‌ای ذخیره نشده است.</p>'; return; }
+  list.forEach(p => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)';
+    const info = document.createElement('div');
+    info.style.flex = '1';
+    const b = document.createElement('b'); b.textContent = p.name;
+    const sub = document.createElement('div'); sub.className = 'muted';
+    sub.textContent = (p.client || '') + ' — ' + new Date(p.date).toLocaleDateString('fa-IR');
+    info.append(b, sub);
+    const ld = document.createElement('button'); ld.className = 'small sec'; ld.textContent = 'بارگذاری';
+    ld.onclick = () => { restore(p.snap); doCalc(); showTab('calc'); toast('پروژه بارگذاری شد'); };
+    const dl = document.createElement('button'); dl.className = 'small del'; dl.textContent = 'حذف';
+    dl.onclick = () => {
+      if (dl.dataset.sure){ saveLS(K.projects, load(K.projects, []).filter(x => x.id !== p.id)); renderProjects(); }
+      else { dl.dataset.sure = '1'; dl.textContent = 'مطمئنی؟'; }
+    };
+    row.append(info, ld, dl);
+    box.appendChild(row);
+  });
+}
+function saveProject(){
+  if (!lastCalc){ toast('ابتدا مصالح را محاسبه کنید'); return; }
+  const list = load(K.projects, []);
+  list.unshift({id: Date.now(), name: $('pname').value || 'بدون نام', client: $('client').value,
+                date: new Date().toISOString(), snap: snapshot()});
+  saveLS(K.projects, list);
+  toast('در پروژه‌ها ذخیره شد');
+}
+
+/* ---------- ناوبری و تم ---------- */
+function showTab(id){
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + id));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === id));
+  if (id === 'inv') buildInvoice();
+  if (id === 'price') renderPrice();
+  if (id === 'proj') renderProjects();
+  window.scrollTo(0, 0);
+}
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  $('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+  localStorage.setItem(K.theme, t);
+}
+
+/* ---------- رویدادها ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+$('addRoom').onclick = () => { addRoom(); scheduleSave(); };
+$('calcBtn').onclick = doCalc;
+$('tori').onchange = () => { $('fSp').value = $('tori').value; };
+$('invPrint').onclick = printInvoice;
+$('saveProj').onclick = saveProject;
+$('themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('exportBtn').onclick = () => {
+  $('backup').value = JSON.stringify({v:1, draft: snapshot(), projects: load(K.projects, [])});
+};
+$('importBtn').onclick = () => {
+  try {
+    const d = JSON.parse($('backup').value);
+    if (d.projects) saveLS(K.projects, d.projects);
+    if (d.draft) restore(d.draft);
+    renderProjects();
+    doCalc();
+    toast('بازیابی انجام شد');
+  } catch(e){ toast('متن پشتیبان نامعتبر است'); }
+};
+document.addEventListener('input', e => {
+  if (e.target.closest && e.target.closest('#t-calc') && e.target.id !== 'backup' && lastCalc) markStale();
+  scheduleSave();
+});
+document.addEventListener('change', e => {
+  if (e.target.closest && e.target.closest('#t-calc') && lastCalc) markStale();
+  scheduleSave();
+});
+
+/* ---------- شروع ---------- */
+let lastCalc = null;
+(function init(){
+  applyTheme(load(K.theme, null) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  const draft = load(K.draft, null);
+  if (draft) restore(draft); else setRooms([]);
+  if (!$('invNo').value) $('invNo').value = 'MR-' + Date.now().toString(36).toUpperCase().slice(-6);
+  $('invDate').value = new Date().toLocaleDateString('fa-IR');
+  if (draft) doCalc();
+  renderPrice();
+})();
+</script>
+</body>
+</html>
